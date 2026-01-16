@@ -1,0 +1,67 @@
+# argocd/apps/cert-manager.yaml
+#
+# cert-manager - TLS certificate management
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infrastructure
+
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: "v1.15.1"  # K8s 1.30+ compatible (Jun 2024)
+    helm:
+      releaseName: cert-manager
+      valuesObject:
+        # =====================================================================
+        # CRDS
+        # =====================================================================
+        installCRDs: true
+
+        # =====================================================================
+        # REPLICAS
+        # =====================================================================
+        replicaCount: 1
+
+        # =====================================================================
+        # RESOURCES
+        # =====================================================================
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 128Mi
+
+        # =====================================================================
+        # PROMETHEUS METRICS
+        # =====================================================================
+        prometheus:
+          enabled: true
+          servicemonitor:
+            enabled: true
+            labels:
+              release: kube-prometheus-stack
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

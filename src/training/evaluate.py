@@ -1,3 +1,5 @@
+# src/training/evaluate.py
+
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,

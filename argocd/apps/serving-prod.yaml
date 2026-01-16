@@ -1,0 +1,39 @@
+# argocd/apps/serving-prod.yaml
+#
+# Fraud detection serving API - Production environment
+# Manual sync only - requires approval
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fraud-detection-serving-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: applications
+
+  source:
+    repoURL: https://github.com/Fatimat01/fraud-detection-mlops.git
+    targetRevision: main
+    path: helm/serving
+    helm:
+      releaseName: fraud-detection-serving
+      valueFiles:
+        - values.yaml
+        - ../../argocd/helm-values/serving/values-prod.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+
+  # NO automated sync - manual approval required
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

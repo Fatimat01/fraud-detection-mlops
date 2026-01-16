@@ -1,0 +1,72 @@
+# argocd/helm-values/mlflow/values.yaml
+#
+# Base MLflow configuration (shared across all environments)
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/mlflow/mlflow
+  tag: "v2.14.1"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 5000
+
+# =====================================================================
+# BACKEND STORE (PostgreSQL via RDS)
+# =====================================================================
+backendStore:
+  type: postgresql
+  # Connection string injected via environment variable from ExternalSecret
+
+# =====================================================================
+# ARTIFACT STORE (S3)
+# =====================================================================
+artifactStore:
+  type: s3
+  # Bucket name injected via environment variable
+
+# =====================================================================
+# ENVIRONMENT VARIABLES
+# =====================================================================
+env:
+  - name: MLFLOW_S3_IGNORE_TLS
+    value: "false"
+
+envFrom:
+  - secretRef:
+      name: mlflow-credentials
+
+# =====================================================================
+# SERVICE ACCOUNT (IRSA for S3 access)
+# =====================================================================
+serviceAccount:
+  create: true
+  annotations: {}
+  # IRSA annotation added per environment
+
+# =====================================================================
+# PROBES
+# =====================================================================
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 5000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 5000
+  initialDelaySeconds: 10
+  periodSeconds: 5
+
+# =====================================================================
+# SERVICEMONITOR
+# =====================================================================
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack

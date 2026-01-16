@@ -1,38 +1,3 @@
-# # Configure Kubernetes provider
-# provider "kubernetes" {
-#   host                   = var.cluster_endpoint
-#   cluster_ca_certificate = base64decode(var.cluster_ca_certificate)
-
-#   exec {
-#     api_version = "client.authentication.k8s.io/v1beta1"
-#     command     = "aws"
-#     args = [
-#       "eks",
-#       "get-token",
-#       "--cluster-name",
-#       var.cluster_name
-#     ]
-#   }
-# }
-
-# # Configure Helm provider
-# provider "helm" {
-#   kubernetes {
-#     host                   = var.cluster_endpoint
-#     cluster_ca_certificate = base64decode(var.cluster_ca_certificate)
-
-#     exec {
-#       api_version = "client.authentication.k8s.io/v1beta1"
-#       command     = "aws"
-#       args = [
-#         "eks",
-#         "get-token",
-#         "--cluster-name",
-#         var.cluster_name
-#       ]
-#     }
-#   }
-# }
 
 terraform {
   required_providers {
@@ -44,7 +9,24 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 2.23"
     }
+    kubectl = {
+      source  = "gavinbunney/kubectl"
+      version = "~> 1.14"
+    }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
   }
+}
+
+
+locals {
+  oidc_provider_url = replace(
+    var.oidc_provider_arn,
+    "arn:aws:iam::${split(":", var.oidc_provider_arn)[4]}:oidc-provider/",
+    ""
+  )
 }
 
 # # Wait for cluster to be ready

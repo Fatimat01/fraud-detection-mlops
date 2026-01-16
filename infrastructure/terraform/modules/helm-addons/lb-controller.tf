@@ -1,13 +1,6 @@
 # AWS Load Balancer Controller
 # Required for ALB/NLB integration with Kubernetes
 
-locals {
-  oidc_provider_url = replace(
-    var.oidc_provider_arn,
-    "arn:aws:iam::${split(":", var.oidc_provider_arn)[4]}:oidc-provider/",
-    ""
-  )
-}
 
 # IAM role for service account
 resource "aws_iam_role" "aws_load_balancer_controller" {

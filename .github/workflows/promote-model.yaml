@@ -1,0 +1,89 @@
+# .github/workflows/promote-model.yaml
+
+name: Promote Model to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_version:
+        description: 'Model version to promote'
+        required: true
+      reason:
+        description: 'Reason for promotion'
+        required: true
+
+env:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER_NAME: fraud-detection-dev
+
+jobs:
+  promote:
+    name: Promote Model
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --region ${{ env.AWS_REGION }} \
+            --name ${{ env.EKS_CLUSTER_NAME }}
+
+      - name: Port-forward MLflow
+        run: |
+          kubectl port-forward -n mlflow svc/mlflow 5000:5000 &
+          sleep 5
+
+      - name: Verify model in Staging
+        run: |
+          STAGE=$(curl -s http://localhost:5000/api/2.0/mlflow/model-versions/get \
+            -d '{"name": "fraud-detection-model", "version": "${{ github.event.inputs.model_version }}"}' \
+            | jq -r '.model_version.current_stage')
+
+          if [ "$STAGE" != "Staging" ]; then
+            echo "❌ Model version ${{ github.event.inputs.model_version }} is not in Staging (current: $STAGE)"
+            exit 1
+          fi
+
+          echo "✓ Model verified in Staging"
+
+      - name: Promote to Production
+        run: |
+          curl -X POST http://localhost:5000/api/2.0/mlflow/model-versions/transition-stage \
+            -H "Content-Type: application/json" \
+            -d '{
+              "name": "fraud-detection-model",
+              "version": "${{ github.event.inputs.model_version }}",
+              "stage": "Production",
+              "archive_existing_versions": true
+            }'
+
+          echo "✓ Model ${{ github.event.inputs.model_version }} promoted to Production"
+
+      - name: Reload serving model
+        run: |
+          # Trigger model reload in production pods
+          PROD_PODS=$(kubectl get pods -n prod -l app.kubernetes.io/name=fraud-detection-serving -o name)
+
+          for POD in $PROD_PODS; do
+            kubectl exec -n prod $POD -- curl -X POST http://localhost:8000/model/reload
+          done
+
+          echo "✓ Production pods reloaded with new model"
+
+      - name: Promotion summary
+        run: |
+          echo "### Model Promoted to Production 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Model Version:** ${{ github.event.inputs.model_version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Reason:** ${{ github.event.inputs.reason }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Promoted by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY

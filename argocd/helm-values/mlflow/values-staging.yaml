@@ -1,0 +1,25 @@
+# argocd/helm-values/mlflow/values-staging.yaml
+#
+# Staging environment overrides
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 2Gi
+
+env:
+  - name: MLFLOW_S3_IGNORE_TLS
+    value: "false"
+  - name: AWS_DEFAULT_REGION
+    value: "us-east-1"
+  - name: MLFLOW_ARTIFACT_ROOT
+    value: "s3://fraud-detection-staging-mlflow-artifacts"
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/fraud-detection-staging-mlflow-role

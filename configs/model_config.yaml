@@ -19,3 +19,8 @@ model:
 
 training:
   experiment_name: "fraud-detection"
+  registered_model_name: "fraud-detection-model"
+
+mlflow:
+  tracking_uri: "http://mlflow.mlflow.svc.cluster.local:5000"
+  artifact_location: "s3://fraud-detection-dev-mlflow-artifacts"

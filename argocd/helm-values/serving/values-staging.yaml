@@ -1,0 +1,29 @@
+# argocd/helm-values/serving/values-staging.yaml
+#
+# Staging environment overrides
+
+replicaCount: 2
+
+image:
+  repository: 306617143793.dkr.ecr.us-east-1.amazonaws.com/fraud-detection-dev-serving
+  # digest set by CI pipeline after image signing
+  digest: ""  # e.g., sha256:abc123...
+  pullPolicy: Always
+
+service:
+  type: LoadBalancer
+  port: 8000
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+
+env:
+  ENVIRONMENT: "staging"

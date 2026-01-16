@@ -18,6 +18,7 @@ TF_DIR ?= infrastructure/terraform
 CORE_TF_DIR ?= infrastructure/terraform/environments/$(CORE_TF_ENV)
 HELM_ADDON_DIR ?= infrastructure/terraform/helm-addons
 TF_BOOTSTRAP_DIR ?= infrastructure/terraform/bootstrap
+TF_MODULES_DIR ?= infrastructure/terraform/modules
 EKS_CLUSTER_NAME ?=
 HELM_RELEASE ?= fraud-detection-serving
 HELM_ENV ?= staging
@@ -131,6 +132,10 @@ tf-format:
 tf-init:
 	terraform -chdir=$(CORE_TF_DIR) init
 
+tf-validate:
+	terraform -chdir=$(TF_MODULES_DIR) fmt
+	terraform -chdir=$(TF_MODULES_DIR) validate
+
 tf-plan:
 	terraform -chdir=$(CORE_TF_DIR) plan
 
@@ -157,12 +162,15 @@ kubeconfig:
 	fi
 
 ## apply k8s manifests
-k8s-apply:
-	kubectl apply -f infrastructure/k8s-manifests/
+# k8s-apply:
+# 	kubectl apply -f infrastructure/k8s-manifests/
 
 #### Deploy Helm Addons
 helm-addons-init:
 	terraform -chdir=$(HELM_ADDON_DIR) init -reconfigure
+
+# helm-addons-validate:
+# 	terraform -chdir=$(HELM_ADDON_DIR) validate
 
 helm-addons-plan:
 	terraform -chdir=$(HELM_ADDON_DIR) plan -out=tfplan

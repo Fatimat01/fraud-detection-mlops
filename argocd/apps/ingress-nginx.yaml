@@ -1,0 +1,77 @@
+# argocd/apps/ingress-nginx.yaml
+#
+# NGINX Ingress Controller
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ingress-nginx
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infrastructure
+
+  source:
+    repoURL: https://kubernetes.github.io/ingress-nginx
+    chart: ingress-nginx
+    targetRevision: "4.10.1"  # K8s 1.30+ compatible (May 2024)
+    helm:
+      releaseName: ingress-nginx
+      valuesObject:
+        # =====================================================================
+        # CONTROLLER
+        # =====================================================================
+        controller:
+          replicaCount: 2
+
+          # AWS NLB configuration
+          service:
+            type: LoadBalancer
+            annotations:
+              service.beta.kubernetes.io/aws-load-balancer-type: nlb
+              service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+              service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+
+          # Resources
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+
+          # Metrics for Prometheus
+          metrics:
+            enabled: true
+            serviceMonitor:
+              enabled: true
+              additionalLabels:
+                release: kube-prometheus-stack
+
+          # Admission webhooks
+          admissionWebhooks:
+            enabled: true
+
+        # =====================================================================
+        # DEFAULT BACKEND
+        # =====================================================================
+        defaultBackend:
+          enabled: false
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ingress-nginx
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

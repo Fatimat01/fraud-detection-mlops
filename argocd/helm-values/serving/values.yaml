@@ -1,0 +1,47 @@
+# argocd/helm-values/serving/values.yaml
+#
+# Base serving configuration (shared across all environments)
+
+replicaCount: 1
+
+image:
+  repository: ""  # Set per environment (ECR URL)
+  tag: ""         # Set per environment or by CI
+  digest: ""      # Preferred - immutable reference
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8000
+
+# =====================================================================
+# PROBES
+# =====================================================================
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+# =====================================================================
+# AUTOSCALING
+# =====================================================================
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+
+# =====================================================================
+# ENVIRONMENT VARIABLES
+# =====================================================================
+env:
+  ENVIRONMENT: "default"

@@ -19,17 +19,6 @@ variable "environment" {
 }
 
 
-
-# variable "grafana_admin_password" {
-#   description = "Grafana admin password"
-#   type        = string
-#   sensitive   = true
-
-#   validation {
-#     condition     = length(var.grafana_admin_password) >= 8
-#     error_message = "Grafana admin password must be at least 8 characters long."
-#   }
-# }
 variable "github_org" {
   description = "GitHub organization name"
   type        = string
@@ -41,17 +30,21 @@ variable "github_repo" {
   type        = string
   default     = "fraud-detection-mlops"
 }
-# variable "cluster_name" {
-#   description = "EKS cluster name"
-#   type        = string
-# }
 
-# variable "cluster_endpoint" {
-#   description = "EKS cluster endpoint"
-#   type        = string
-# }
+variable "argocd_repo_url" {
+  description = "Git repository URL for ArgoCD to watch"
+  type        = string
+  default     = "https://github.com/Fatimat01/fraud-detection-mlops.git"
+}
 
-# variable "cluster_ca_certificate" {
-#   description = "EKS cluster CA certificate"
-#   type        = string
-# }
+variable "argocd_target_revision" {
+  description = "Git branch/tag for ArgoCD to track"
+  type        = string
+  default     = "main"
+}
+
+variable "argocd_secret_name" {
+  description = "AWS Secrets Manager secret name containing ArgoCD credentials"
+  type        = string
+  default     = "eks-secrets"
+}

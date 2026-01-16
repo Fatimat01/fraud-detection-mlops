@@ -1,0 +1,25 @@
+# argocd/helm-values/mlflow/values-dev.yaml
+#
+# Dev environment overrides
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+env:
+  - name: MLFLOW_S3_IGNORE_TLS
+    value: "false"
+  - name: AWS_DEFAULT_REGION
+    value: "us-east-1"
+  - name: MLFLOW_ARTIFACT_ROOT
+    value: "s3://fraud-detection-dev-mlflow-artifacts-306617143793"
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::306617143793:role/fraud-detection-dev-mlflow-role

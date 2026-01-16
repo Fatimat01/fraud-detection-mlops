@@ -1,0 +1,215 @@
+# argocd/apps/monitoring.yaml
+#
+# Full monitoring stack: Prometheus + Grafana + AlertManager + Loki datasource
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infrastructure
+
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "61.0.0"
+    helm:
+      releaseName: kube-prometheus-stack
+      valuesObject:
+        # =====================================================================
+        # PROMETHEUS
+        # =====================================================================
+        prometheus:
+          prometheusSpec:
+            retention: 15d
+            retentionSize: "10GB"
+
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: gp3
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 20Gi
+
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                memory: 2Gi
+
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+
+        # =====================================================================
+        # ALERTMANAGER
+        # =====================================================================
+        alertmanager:
+          alertmanagerSpec:
+            storage:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: gp3
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 10Gi
+
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                memory: 256Mi
+
+        # =====================================================================
+        # GRAFANA
+        # =====================================================================
+        grafana:
+          enabled: true
+
+          adminUser: admin
+          adminPassword: ""  # Ignored when existingSecret is set
+          admin:
+            existingSecret: grafana-admin-credentials
+            userKey: admin-user
+            passwordKey: admin-password
+
+          persistence:
+            enabled: true
+            storageClassName: gp3
+            size: 10Gi
+            accessModes:
+              - ReadWriteOnce
+
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              url: http://loki.monitoring.svc.cluster.local:3100
+              access: proxy
+
+          dashboardProviders:
+            dashboardproviders.yaml:
+              apiVersion: 1
+              providers:
+                - name: default
+                  orgId: 1
+                  folder: ""
+                  type: file
+                  disableDeletion: false
+                  editable: true
+                  options:
+                    path: /var/lib/grafana/dashboards/default
+
+                - name: kubernetes
+                  orgId: 1
+                  folder: Kubernetes
+                  type: file
+                  disableDeletion: false
+                  editable: true
+                  options:
+                    path: /var/lib/grafana/dashboards/kubernetes
+
+          dashboards:
+            default:
+              node-exporter:
+                gnetId: 1860
+                revision: 31
+                datasource: Prometheus
+
+            kubernetes:
+              k8s-cluster:
+                gnetId: 7249
+                revision: 1
+                datasource: Prometheus
+
+              k8s-pods:
+                gnetId: 6417
+                revision: 1
+                datasource: Prometheus
+
+          grafana.ini:
+            analytics:
+              reporting_enabled: false
+              check_for_updates: false
+            security:
+              allow_embedding: false
+            users:
+              allow_sign_up: false
+            auth.anonymous:
+              enabled: false
+
+          sidecar:
+            dashboards:
+              enabled: true
+              label: grafana_dashboard
+              searchNamespace: ALL
+            datasources:
+              enabled: true
+              label: grafana_datasource
+
+          serviceMonitor:
+            enabled: true
+
+        # =====================================================================
+        # NODE EXPORTER
+        # =====================================================================
+        nodeExporter:
+          enabled: true
+
+        # =====================================================================
+        # KUBE STATE METRICS
+        # =====================================================================
+        kubeStateMetrics:
+          enabled: true
+
+        # =====================================================================
+        # DEFAULT ALERTING RULES
+        # =====================================================================
+        defaultRules:
+          create: true
+          rules:
+            alertmanager: true
+            etcd: true
+            general: true
+            k8s: true
+            kubeApiserverAvailability: true
+            kubelet: true
+            kubernetesApps: true
+            kubernetesResources: true
+            kubernetesStorage: true
+            node: true
+            prometheus: true
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

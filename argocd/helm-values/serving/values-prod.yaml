@@ -1,0 +1,39 @@
+# argocd/helm-values/serving/values-prod.yaml
+#
+# Production environment overrides
+
+replicaCount: 3
+
+image:
+  repository: 306617143793.dkr.ecr.us-east-1.amazonaws.com/fraud-detection-dev-serving
+  # digest set by CI pipeline after image signing
+  digest: ""  # e.g., sha256:abc123...
+  pullPolicy: Always
+
+service:
+  type: LoadBalancer
+  port: 8000
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+env:
+  ENVIRONMENT: "prod"
+
+# =====================================================================
+# POD DISRUPTION BUDGET
+# =====================================================================
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2

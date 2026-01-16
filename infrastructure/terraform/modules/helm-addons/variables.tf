@@ -34,17 +34,6 @@ variable "enable_kyverno" {
   default     = true
 }
 
-variable "enable_cert_manager" {
-  description = "Enable cert-manager for TLS certificates"
-  type        = bool
-  default     = true
-}
-
-variable "enable_ingress_nginx" {
-  description = "Enable NGINX Ingress Controller"
-  type        = bool
-  default     = true
-}
 
 variable "enable_aws_load_balancer_controller" {
   description = "Enable AWS Load Balancer Controller"
@@ -52,73 +41,61 @@ variable "enable_aws_load_balancer_controller" {
   default     = true
 }
 
-variable "grafana_admin_password" {
-  description = "Grafana admin password"
+
+variable "enable_external_secrets" {
+  description = "Enable External Secrets Operator"
+  type        = bool
+  default     = true
+}
+
+variable "enable_argocd" {
+  description = "Enable ArgoCD GitOps"
+  type        = bool
+  default     = true
+}
+
+variable "argocd_secret_name" {
+  description = "AWS Secrets Manager secret name containing ArgoCD credentials"
   type        = string
-  sensitive   = true
-  default     = "" # Will be generated if not provided
+  default     = "eks-secrets"
 }
 
 variable "enable_prometheus" {
   description = "Enable Prometheus monitoring stack"
   type        = bool
-  default     = true
+  default     = false
 }
 
-variable "enable_grafana" {
-  description = "Enable Grafana dashboards"
-  type        = bool
-  default     = true
-}
-
-variable "enable_loki" {
-  description = "Enable Loki log aggregation"
-  type        = bool
-  default     = true
-}
-
-# Add these variables to existing variables.tf
-
-variable "enable_mlflow" {
-  description = "Enable MLflow tracking server"
-  type        = bool
-  default     = true
-}
-
-variable "mlflow_artifact_bucket" {
-  description = "S3 bucket for MLflow artifacts"
+variable "github_org" {
+  description = "GitHub organization"
   type        = string
-  default     = ""
 }
 
-variable "mlflow_db_host" {
-  description = "RDS host for MLflow backend"
+variable "github_repo" {
+  description = "GitHub repository name"
   type        = string
-  default     = ""
 }
 
-variable "mlflow_db_name" {
-  description = "Database name for MLflow"
+variable "ecr_registry" {
+  description = "ECR registry URL (e.g., 123456789.dkr.ecr.us-east-1.amazonaws.com)"
   type        = string
-  default     = "mlflow"
 }
 
-variable "mlflow_db_username" {
-  description = "Database username for MLflow"
+
+variable "argocd_repo_url" {
+  description = "Git repository URL for ArgoCD to watch"
   type        = string
-  default     = "mlflow"
-  sensitive   = true
+  default     = "https://github.com/Fatimat01/fraud-detection-mlops.git"
 }
 
-variable "mlflow_db_password" {
-  description = "Database password for MLflow"
+variable "argocd_target_revision" {
+  description = "Git branch/tag for ArgoCD to track"
   type        = string
-  default     = ""
-  sensitive   = true
+  default     = "main"
 }
+
 
 variable "aws_region" {
-  description = "AWS region"
+  description = "AWS region where resources are deployed"
   type        = string
-  default     = "us-east-1"
 }

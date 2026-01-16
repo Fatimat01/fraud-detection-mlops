@@ -1,0 +1,62 @@
+# argocd/apps/promtail.yaml
+#
+# Promtail - Log collector (DaemonSet)
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: promtail
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infrastructure
+
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: promtail
+    targetRevision: "6.16.0"  # K8s 1.30+ compatible
+    helm:
+      releaseName: promtail
+      valuesObject:
+        # =====================================================================
+        # LOKI ENDPOINT
+        # =====================================================================
+        config:
+          clients:
+            - url: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
+
+        # =====================================================================
+        # RESOURCES
+        # =====================================================================
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
+
+        # =====================================================================
+        # SERVICEMONITOR
+        # =====================================================================
+        serviceMonitor:
+          enabled: true
+          labels:
+            release: kube-prometheus-stack
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

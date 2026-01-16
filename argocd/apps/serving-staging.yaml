@@ -1,0 +1,40 @@
+# argocd/apps/serving-staging.yaml
+#
+# Fraud detection serving API - Staging environment
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fraud-detection-serving-staging
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: applications
+
+  source:
+    repoURL: https://github.com/Fatimat01/fraud-detection-mlops.git
+    targetRevision: main
+    path: helm/serving
+    helm:
+      releaseName: fraud-detection-serving
+      valueFiles:
+        - values.yaml
+        - ../../argocd/helm-values/serving/values-staging.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

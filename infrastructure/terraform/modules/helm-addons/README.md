@@ -228,3 +228,6 @@ enable_loki        = false
 ---
 
 **Owner:** Platform / DevOps Team **Scope:** Cluster-level infrastructure only
+
+### generate argocd password
+- htpasswd -nbBC 10 "" 'your-secure-password' | tr -d ':\n' | sed 's/$2y/$2a/'

@@ -3,8 +3,8 @@
 name: Train Model
 
 on:
-  schedule:
-    - cron: '0 0 * * 0'  # Weekly on Sunday at midnight
+  # schedule:
+  #   - cron: '0 0 * * 0'  # Weekly on Sunday at midnight
   workflow_dispatch:
     inputs:
       experiment_name:

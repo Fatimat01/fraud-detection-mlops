@@ -2,10 +2,10 @@
 name: Build, Scan, Sign, and Push Images
 
 on:
-  workflow_run:
-    workflows: ["CI Pipeline"]
-    types: [completed]
-    branches: [main]
+  # workflow_run:
+  #   workflows: ["CI Pipeline"]
+  #   types: [completed]
+  #   branches: [main]
   workflow_dispatch:
     inputs:
       version:
